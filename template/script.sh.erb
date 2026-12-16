@@ -14,7 +14,16 @@ log "Starting main script"
 # Set working directory to home directory
 cd "${HOME}"
 
-<% if context.respond_to?('custom_num_gpus') && !context.custom_num_gpus.blank? && context.custom_num_gpus.to_i > 0 %>
+<%# A course can name its own Spack environment with spack_environment (listed
+    under form:, like every attribute the template reads). That environment
+    MUST contain apptainer, because this is where the session gets it - and it
+    can also carry command-line tools the course wants alongside R, such as
+    plink or regenie, without rebuilding the image. If there is no custom 
+    environment, but the form has gpus configured, it uses the apptainer-gpu 
+    environment. Otherwise, it uses the standard apptainer environment. -%>
+<% if context.respond_to?('spack_environment') && !context.spack_environment.blank? %>
+spack_environment="<%= context.spack_environment %>"
+<% elsif context.respond_to?('custom_num_gpus') && !context.custom_num_gpus.blank? && context.custom_num_gpus.to_i > 0 %>
 spack_environment="apptainer-gpu"
 <% else %>
 spack_environment="apptainer"

@@ -1,0 +1,44 @@
+# Spack environment "epi293" - EPI 293, Canvas 181246 (Winter 2027).
+#
+# Two jobs in one environment:
+#   apptainer   what the RStudio session (template/script.sh.erb) and
+#               run-r-job.sh activate to start the container. The sub-app names
+#               this environment with spack_environment: "epi293", so it MUST
+#               keep apptainer, or RStudio will not start.
+#   CLI tools   regenie, plink and plink2 for students. They are not R packages
+#               and have no tie to R, so they live here rather than in the image
+#               or in the course R library:
+#                 . /shared/spack/share/spack/setup-env.sh
+#                 spack env activate epi293
+#
+# Versions are left unpinned: Spack takes its preferred version from the
+# cluster's spack-packages checkout. The course's epi293_environment.yml pins
+# plink 1.90b7.7, plink2 2.0.0a.6.9 and regenie 4.1.2. To match those, pin
+# plink@1.9-beta7.7 and plink2@2.0.0-a.6.9, which spack-packages v2025.11.0 has.
+# That release stops at regenie 4.1; 4.1.2 would have to be added in a site
+# package repo.
+#
+# Create on the head node:
+#   spack env create epi293 spack-environment/epi293/spack.yaml
+#   spack env activate epi293 && spack concretize -f && spack install
+spack:
+  specs:
+  - apptainer+suid
+  - plink   # Target latest preferred version available
+  - plink2  # Target latest preferred version available
+  - regenie # Target latest preferred version available
+  view: true
+  concretizer:
+    unify: true
+  packages:
+    all:
+      target: [x86_64]
+    gcc:
+      externals:
+      - spec: gcc@11.5.0 languages:='c,c++,fortran'
+        prefix: /usr
+        extra_attributes:
+          compilers:
+            c: /usr/bin/gcc
+            cxx: /usr/bin/g++
+            fortran: /usr/bin/gfortran

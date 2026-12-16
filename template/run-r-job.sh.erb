@@ -12,6 +12,8 @@
   _img    = context.respond_to?('imagefile') ? context.imagefile.to_s : ''
   _image  = _img.empty? ? '' : "/shared/apptainerImages/#{_img}"
   _cenv   = _course.empty? ? '' : "#{_course}/course-env.sh"
+  _spenv  = context.respond_to?('spack_environment') ? context.spack_environment.to_s : ''
+  _spenv  = 'apptainer' if _spenv.empty?
 -%>
 #!/bin/bash
 #
@@ -114,9 +116,13 @@ if [ ! -f "$1" ]; then
   exit 2
 fi
 
-# Spack is only here to provide the `apptainer` command.
+# Spack is here to provide the `apptainer` command. A course that sets
+# spack_environment gets its own environment, which also carries the course's
+# command-line tools. course-env.sh may set COURSE_SPACK_ENV to change it
+# later. (Not SPACK_ENV: spack sets that itself, and sbatch would carry the
+# submitter's value in.)
 . /shared/spack/share/spack/setup-env.sh
-spack env activate apptainer
+spack env activate "${COURSE_SPACK_ENV:-<%= _spenv %>}"
 
 # sbatch options must come BEFORE the script name - anything after it is handed
 # to your R script instead. That mistake is SILENT: the job runs, the flag does
