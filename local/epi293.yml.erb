@@ -1,0 +1,118 @@
+<%-
+# Specify admin groups by the full name of the group in the production HKey environment.
+adminGroups = [
+  "ondemand-admins-1025174" # HUIT OOD admin group, prod environment
+]
+# Specify course groups by Canvas course ID, which you can find in a url:
+# canvas.harvard.edu/courses/000000
+enabledGroups = [
+  "181246" # EPI 293 - Analysis of Genetic Association Studies (Winter 2027)
+]
+
+def arrays_have_common_element(array1, array2)
+  # Use the `&` operator to get the intersection of the two arrays
+  # If the intersection is not empty, return true, otherwise false
+  !(array1 & array2).empty?
+end
+
+userGroups = OodSupport::User.new.groups.sort_by(&:id).map(&:name)
+# First check if the user is in an admin group
+if arrays_have_common_element(userGroups, adminGroups)
+  # User in an admin group, enable the app
+  cluster="*"
+else
+  # If the user is not in an admin group, check if they're in an authorized Canvas group
+  # The user canvas groups only need to be computed for non-admin users
+  userCanvasGroups = userGroups.flat_map{ |str| str.scan(/^canvas(\d+)-\d+/) }.flatten
+  # Check if the groups that the user is in match any of the courses that should
+  # have access to this app. All course staff are in both the main course group and a 
+  # separate staff group, so the staff group needs no extra check.
+  if arrays_have_common_element(userCanvasGroups, enabledGroups)
+    cluster="*"
+  else
+    cluster="disable_this_app"
+  end
+end
+-%>
+
+---
+cluster: "<%= cluster %>"
+title: "RStudio - EPI 293"
+description: |
+  RStudio for **EPI 293** (Analysis of Genetic Association Studies), Canvas 181246.
+
+  R 4.2.3 comes from the course image. Packages installed by the teaching staff
+  are already on `.libPaths()`.
+
+  **Genetics tools.** `regenie`, `plink`, and `plink2` are in the course's
+  Spack environment. Turn it on in the Terminal pane:
+
+  ```bash
+  . /shared/spack/share/spack/setup-env.sh
+  spack env activate epi293
+  ```
+
+  **Batch jobs.** Commands such as `sbatch`, `squeue`, and `sacct` work in the
+  Terminal pane.
+
+  `~/epi293-job-tools/` contains `run-r-job.sh` and `README.md`. These files
+  are refreshed every new session, so changes will be discarded. Rename
+  `run-r-job.sh` to preserve a customized copy.
+
+  Running a batch job:
+
+  ```bash
+  sbatch ~/epi293-job-tools/run-r-job.sh my_script.R
+  # Example response: Submitted batch job 123
+
+  cat epi293-<jobid>.out
+  # Example: cat epi293-123.out
+  ```
+
+  Requesting more resources:
+
+  ```bash
+  sbatch -c 4 -t 02:00:00 ~/epi293-job-tools/run-r-job.sh my_script.R
+  ```
+
+  Submit from a folder you own—the course folder is read-only.
+
+  Full instructions: `~/epi293-job-tools/README.md`
+
+attributes:
+  # R 4.2.3. Built from build/rstudio-4.2.3.def.
+  imagefile: rstudio-4.2.3.sif
+
+  # The session starts the container from this Spack environment instead of the
+  # shared "apptainer" one. It carries apptainer AND regenie/plink/plink2:
+  # spack-environment/epi293/spack.yaml. Must also be listed under form:.
+  spack_environment: "epi293"
+
+  # Turns on Slurm for this course, so students can submit batch jobs.
+  # Must be the string "true", and must also be listed under form: - otherwise
+  # it is silently ignored.
+  slurm_enabled: "true"
+
+  # Where the teaching staff install packages for the class. The trailing 4.2
+  # must match the image's R (provision with --r-version 4.2).
+  r_libpath: "/shared/courseSharedFolders/181246outer/181246/R/x86_64-pc-linux-gnu-library/4.2"
+
+  # Short course name: ~/epi293-job-tools/, the job in squeue, epi293-<jobid>.out.
+  # Must also be listed under form:.
+  course_slug: "epi293"
+
+  custom_num_cores:
+    widget: "number_field"
+    label: "Number of CPUs"
+    value: 1
+    min: 1
+    max: 4
+    step: 1
+form:
+  - custom_num_cores
+  - bc_num_hours
+  - imagefile
+  - r_libpath
+  - slurm_enabled
+  - course_slug
+  - spack_environment

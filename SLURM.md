@@ -35,6 +35,7 @@ local/<course>.yml.erb
 | `imagefile` | Selects the RStudio image and therefore the R version used in batch jobs |
 | `r_libpath` | Selects the course-managed R package library |
 | `course_slug` | Names the job-tools folder in each user's home, the Slurm job, and the output file |
+| `spack_environment` | Optional. The Spack environment the session and `run-r-job.sh` activate to get `apptainer`, instead of the shared `apptainer`. Must contain `apptainer`; can also carry course command-line tools (EPI 293: `regenie`, `plink`, `plink2`) |
 
 `imagefile` and `r_libpath` may already exist for a course using a shared R
 library. `slurm_enabled` and `course_slug` are the Slurm-specific ones.

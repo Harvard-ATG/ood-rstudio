@@ -1,0 +1,31 @@
+# rstudio-4.2.3.def  ->  /shared/apptainerImages/rstudio-4.2.3.sif
+#
+# rstudio-base.def, but on R 4.2.3, for courses that need that version.
+#
+# Courses using this image (each points its local/<course>.yml.erb at
+# rstudio-4.2.3.sif):
+#   - EPI 293 : Analysis of Genetic Association Studies - Canvas 181246 (Winter 2027)
+#
+# Deliberately holds nothing course-specific, so it should not need rebuilding:
+#   R packages     teaching staff install them into the course library
+#                  (r_libpath, .../R/x86_64-pc-linux-gnu-library/4.2).
+#   CLI tools      a course Spack environment (e.g. spack-environment/epi293),
+#                  which students activate in the RStudio Terminal.
+#
+# python3 is here for that last point only: `spack env activate` runs Spack,
+# which is Python, and it runs inside this container when a student types it in
+# the Terminal. /shared/spack is already bound in by template/script.sh.erb.
+#
+# Build:
+#   apptainer build rstudio-4.2.3.sif build/rstudio-4.2.3.def
+Bootstrap: docker
+From: rocker/verse:4.2.3
+
+%post
+apt-get update
+apt-get install -y --no-install-recommends python3
+rm -rf /var/lib/apt/lists/*
+
+%test
+R --version | head -1 | grep -q 'R version 4.2.3' || { R --version | head -1; exit 1; }
+python3 --version
